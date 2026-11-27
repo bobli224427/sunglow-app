@@ -598,6 +598,82 @@
     72%    { opacity:1; }
     100%   { transform:translateX(320%) rotate(8deg); opacity:0; }
   }
+
+  /* ---- 底栏：悬浮式液态玻璃 ---- */
+  .tabbar {
+    left: 10px !important;
+    right: 10px !important;
+    bottom: calc(8px + env(safe-area-inset-bottom)) !important;
+    border-radius: 24px !important;
+    padding: 6px !important;
+    background:
+      linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,0) 48%),
+      rgba(255,255,255,.06) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(190%) brightness(1.12) !important;
+    backdrop-filter: blur(24px) saturate(190%) brightness(1.12) !important;
+    border: 1px solid rgba(255,255,255,.18) !important;
+    box-shadow:
+      0 16px 36px rgba(0,0,0,.50),
+      inset 0 1px 0 rgba(255,255,255,.45),
+      inset 0 -1px 0 rgba(0,0,0,.30) !important;
+    transition: transform .18s ease, box-shadow .2s ease;
+  }
+  body.light .tabbar {
+    background:
+      linear-gradient(160deg, rgba(255,255,255,.92), rgba(255,255,255,.55)) !important;
+    border-color: rgba(255,255,255,.95) !important;
+    box-shadow:
+      0 14px 30px rgba(40,55,80,.18),
+      inset 0 1px 0 rgba(255,255,255,.95),
+      inset 0 -1px 0 rgba(80,95,120,.14) !important;
+  }
+  /* 长按拖动时：底栏轻微浮起，提示"可以滑动" */
+  .tabbar.dragging {
+    transform: translateY(-3px) scale(1.012);
+    box-shadow:
+      0 22px 44px rgba(0,0,0,.55),
+      inset 0 1px 0 rgba(255,255,255,.55),
+      0 0 0 1px rgba(255,180,84,.28) !important;
+  }
+  .tabbar button { border-radius: 18px; transition: color .18s ease, background .2s ease, box-shadow .25s ease, transform .12s ease; }
+  .tabbar button.on {
+    color: var(--sun);
+    background: linear-gradient(160deg, rgba(255,255,255,.18), rgba(255,255,255,.04));
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.55),
+      0 0 20px rgba(255,180,84,.22),
+      0 0 0 1px rgba(255,180,84,.32);
+    text-shadow: 0 0 10px rgba(255,180,84,.55);
+  }
+  .tabbar button:active { transform: scale(.94); }
+
+  /* ---- 设置页：玻璃分段按钮 ---- */
+  .segGlass {
+    display: flex; gap: 4px; padding: 4px;
+    border-radius: 15px;
+    background: rgba(0,0,0,.20);
+    border: 1px solid var(--glassBorder);
+    box-shadow: inset 0 1px 4px rgba(0,0,0,.38);
+    -webkit-backdrop-filter: blur(12px) saturate(160%);
+    backdrop-filter: blur(12px) saturate(160%);
+  }
+  body.light .segGlass { background: rgba(255,255,255,.55); box-shadow: inset 0 1px 3px rgba(80,95,120,.16); }
+  .segGlass button {
+    border: 0; background: transparent; color: var(--muted);
+    font-size: 13px; font-weight: 600; padding: 7px 13px; border-radius: 12px;
+    transition: color .16s ease, background .2s ease, box-shadow .22s ease, transform .1s ease;
+  }
+  .segGlass button.on {
+    color: var(--sun);
+    background: linear-gradient(160deg, rgba(255,255,255,.20), rgba(255,255,255,.05));
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.55),
+      0 6px 14px rgba(0,0,0,.26),
+      0 0 0 1px rgba(255,180,84,.22);
+  }
+  .segGlass button:active { transform: scale(.95); }
+
+  .srOnly { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
 </style>
 </head>
 <body>
@@ -606,7 +682,7 @@
   <img class="spIcon" src="icon.png" alt="">
   <div class="spName">Sunglow</div>
   <div class="spSub">朝霞 · 晚霞 · 火烧云</div>
-  <div class="spVer" id="spVer">v1.23</div>
+  <div class="spVer" id="spVer">v1.24</div>
 </div>
 
 <script>
@@ -638,7 +714,7 @@
 <header>
   <div>
     <h1>Sunglow</h1>
-    <div class="ver">朝霞 · 晚霞 · 火烧云 · v1.23</div>
+    <div class="ver">朝霞 · 晚霞 · 火烧云 · v1.24</div>
   </div>
   <div class="hbtns">
     <button class="locBtn" id="locBtn">
@@ -706,13 +782,22 @@
     <div class="card">
       <h2>外观</h2>
       <div class="row"><span>主题</span>
-        <select id="setTheme">
+        <div class="segGlass" id="segTheme" data-for="setTheme">
+          <button data-v="dark">深色</button>
+          <button data-v="light">浅色</button>
+        </div>
+        <select id="setTheme" class="srOnly">
           <option value="dark">深色</option>
           <option value="light">浅色</option>
         </select>
       </div>
       <div class="row"><span>语言 / Language</span>
-        <select id="setLang">
+        <div class="segGlass" id="segLang" data-for="setLang">
+          <button data-v="zh">中文</button>
+          <button data-v="en">EN</button>
+          <button data-v="ja">日本語</button>
+        </div>
+        <select id="setLang" class="srOnly">
           <option value="zh">简体中文</option>
           <option value="en">English</option>
           <option value="ja">日本語</option>
@@ -722,7 +807,7 @@
 
     <div class="card">
       <h2>关于</h2>
-      <div class="kv"><span>版本</span><b id="verTap" data-verify="1">1.23</b></div>
+      <div class="kv"><span>版本</span><b id="verTap" data-verify="1">1.24</b></div>
       <div class="kv"><span>开发者</span><b>DeepSeek · BobLi（只提要求）</b></div>
       <div class="kv"><span>联系 QQ</span><b id="qqCopy" class="copyQQ">3253132384</b></div>
       <div class="kv"><span>网页版</span><a class="link" href="https://bobli224427.github.io/sunglow-app/">bobli224427.github.io/sunglow-app</a></div>
@@ -2259,7 +2344,8 @@ function showTab(name) {
   document.querySelectorAll('.panel').forEach(function (p) {
     p.classList.toggle('on', p.id === 'panel-' + name);
   });
-  document.querySelectorAll('.tabbar button').forEach(function (b) {
+  if (!S.tab) S.tab = 'home';
+document.querySelectorAll('.tabbar button').forEach(function (b) {
     b.classList.toggle('on', b.dataset.tab === name);
   });
 }
@@ -2270,6 +2356,98 @@ document.querySelectorAll('.tabbar button').forEach(function (b) {
   });
 });
 
+/* ---------- 玻璃分段按钮：主题 / 语言 ---------- */
+function syncSeg() {
+  document.querySelectorAll('.segGlass').forEach(function (seg) {
+    var sel = $(seg.dataset.for);
+    if (!sel) return;
+    seg.querySelectorAll('button').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.v === sel.value);
+    });
+  });
+}
+document.querySelectorAll('.segGlass').forEach(function (seg) {
+  seg.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button') : null;
+    if (!b || !b.dataset.v) return;
+    var sel = $(seg.dataset.for);
+    if (sel) {
+      sel.value = b.dataset.v;
+      sel.dispatchEvent(new Event('change'));   // 复用原有 change 逻辑，不改老代码
+    }
+    syncSeg();
+  });
+});
+setTimeout(syncSeg, 0);
+
+/* ---------- 底栏：长按 + 左右滑动切换页面 ---------- */
+(function () {
+  var ORDER = ['home', 'fc', 'place', 'air', 'set'];
+  var HOLD_MS = 200;      // 长按判定
+  var TH_BAR = 34;        // 底栏上滑动的阈值
+  var TH_PANEL = 70;      // 内容区：必须先长按再滑
+  // 这些区域不抢手势（地图要拖动、下拉框要点击、弹层要自己滚）
+  var SKIP = 'select, input, textarea, canvas, #map, .mapWrap, .mapBox, .sheetCard, .leaflet-container';
+
+  var sx = 0, sy = 0, st = 0, axis = null, inBar = false, longTimer = null;
+  var barEl = document.querySelector('.tabbar');
+
+  function idx() { var i = ORDER.indexOf(S.tab); return i < 0 ? 0 : i; }
+  function go(dir) {
+    var n = ORDER.length;
+    var name = ORDER[(idx() + dir + n) % n];
+    showTab(name);
+    if (name === 'air' && !S.air) loadAir();
+  }
+  function clearHold() {
+    if (longTimer) { clearTimeout(longTimer); longTimer = null; }
+    if (barEl) barEl.classList.remove('dragging');
+  }
+
+  function onStart(e) {
+    if (e.touches.length !== 1) { axis = 'multi'; return; }
+    var t = e.touches[0];
+    inBar = !!(e.target.closest && e.target.closest('.tabbar'));
+    if (!inBar && e.target.closest && e.target.closest(SKIP)) { axis = 'skip'; return; }
+    sx = t.clientX; sy = t.clientY; st = Date.now(); axis = null;
+    clearHold();
+    longTimer = setTimeout(function () { if (barEl) barEl.classList.add('dragging'); }, HOLD_MS);
+  }
+
+  function onMove(e) {
+    if (axis === 'skip' || axis === 'multi') return;
+    if (e.touches.length !== 1) return;
+    var t = e.touches[0];
+    var dx = t.clientX - sx, dy = t.clientY - sy;
+    if (!axis) {
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) axis = 'x';
+      else if (Math.abs(dy) > 12) { axis = 'y'; clearHold(); }
+    }
+  }
+
+  function onEnd(e) {
+    var held = Date.now() - st;
+    var wasBar = inBar;
+    clearHold();
+    if (axis === 'skip' || axis === 'multi') { axis = null; return; }
+    var t = (e.changedTouches && e.changedTouches[0]) || null;
+    if (!t) { axis = null; return; }
+    var dx = t.clientX - sx;
+
+    // 内容区必须先长按再滑，否则会和卡片拖动、地图拖动打架
+    var longEnough = held > HOLD_MS;
+    var need = wasBar ? (longEnough ? TH_BAR * 0.6 : TH_BAR) : TH_PANEL;
+    if (axis === 'x' && Math.abs(dx) > need && (wasBar || longEnough)) {
+      go(dx < 0 ? 1 : -1);
+    }
+    axis = null;
+  }
+
+  document.addEventListener('touchstart', onStart, { passive: true });
+  document.addEventListener('touchmove', onMove, { passive: true });
+  document.addEventListener('touchend', onEnd, { passive: true });
+  document.addEventListener('touchcancel', function () { clearHold(); axis = null; }, { passive: true });
+})();
 $('locBtn').addEventListener('click', function () { showTab('place'); });
 
 /* 手动刷新：顶部按钮和「刷新云图」共用一套，别再各写一份逻辑 */
@@ -4227,9 +4405,10 @@ function renderWind() {
 
 
 /* ---------- 版本与更新记录 ---------- */
-var APP_VERSION = '1.23';
+var APP_VERSION = '1.24';
 /* 日期一律以实际发版当天为准；写之前先看系统时间，别猜 */
 var CHANGELOG = [
+   { v:'1.24', d:'2026-11-27', items:['底栏改成悬浮式液态玻璃：圆角浮起、真实折射、选中项有暖色光晕', '新增手势：底栏上左右滑动切换页面；任意处长按后左右滑动也能切换（地图与下拉框不抢手势）', '设置页的主题与语言从下拉框改成玻璃分段按钮，点一下就切'] },
    { v:'1.23', d:'2026-11-27', items:['界面换成液态玻璃：背景光斑缓慢漂移，卡片真实折射背景（backdrop-filter 模糊 + 提饱和 + 提亮），叠加边缘色散与左上镜面高光，天空卡有一道缓慢扫过的高光', '深浅色主题分别调过玻璃浓度与光斑强度，浅色下白字依然清楚'] },
   { v:'1.22', d:'2026-11-03', items:['混合明细原来只列 ECMWF 和 GFS，ICON 明明参与合并却不显示（还会被误标成 ECMWF）；现在按实际源全列，并标明几家'] },
   { v:'1.21', d:'2026-11-03', items:['机场只有 CAVOK（≥10 km）时，补出来的估算值不再标「≥」，避免看着像「至少 15 km」'] },
