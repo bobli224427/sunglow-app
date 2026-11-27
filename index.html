@@ -862,7 +862,7 @@
   <img class="spIcon" src="icon.png" alt="">
   <div class="spName">Sunglow</div>
   <div class="spSub">朝霞 · 晚霞 · 火烧云</div>
-  <div class="spVer" id="spVer">v1.30</div>
+  <div class="spVer" id="spVer">v1.31</div>
 </div>
 
 <script>
@@ -894,7 +894,7 @@
 <header>
   <div>
     <h1>Sunglow</h1>
-    <div class="ver">朝霞 · 晚霞 · 火烧云 · v1.30</div>
+    <div class="ver">朝霞 · 晚霞 · 火烧云 · v1.31</div>
   </div>
   <div class="hbtns">
     <button class="locBtn" id="locBtn">
@@ -987,7 +987,7 @@
 
     <div class="card">
       <h2>关于</h2>
-      <div class="kv"><span>版本</span><b id="verTap" data-verify="1">1.30</b></div>
+      <div class="kv"><span>版本</span><b id="verTap" data-verify="1">1.31</b></div>
       <div class="kv"><span>开发者</span><b>DeepSeek · BobLi（只提要求）</b></div>
       <div class="kv"><span>联系 QQ</span><b id="qqCopy" class="copyQQ">3253132384</b></div>
       <div class="kv"><span>网页版</span><a class="link" href="https://bobli224427.github.io/sunglow-app/">bobli224427.github.io/sunglow-app</a></div>
@@ -2560,22 +2560,27 @@ document.querySelectorAll('.segGlass').forEach(function (seg) {
 });
 setTimeout(syncSeg, 0);
 
-/* ---------- 底栏：长按拖动 / 左右滑动切换（水珠跟随） ---------- */
+/* ---------- 底栏：长按拖动 / 左右滑动切换（玻璃块跟随） ---------- */
 (function () {
   var ORDER = ['home', 'fc', 'place', 'air', 'set'];
-  var HOLD_MS = 180;      // 长按判定（内容区必须长按才允许滑）
-  var TH_BAR = 30;        // 底栏：滑动阈值
-  var TH_PANEL = 64;      // 内容区：长按后滑动阈值
+  var HOLD_MS = 180;
+  var BAR_MIN = 26;        // 底栏：位移阈值（按峰值算，回拉也不会失效）
+  var BAR_FLICK = 12;      // 底栏：这个位移以上 + 够快也算滑
+  var FLICK_V = 0.5;       // px/ms
+  var PANEL_MIN = 64;
   var SKIP = 'select, input, textarea, canvas, #map, .mapWrap, .mapBox, .sheetCard, .leaflet-container';
 
   var sx = 0, sy = 0, st = 0, lastX = 0, lastT = 0;
+  var peakDx = 0, peakV = 0;
   var axis = null, inBar = false, longTimer = null, contentHeld = false;
+  if (!S.tab) S.tab = 'home';
   var barEl = document.querySelector('.tabbar');
 
   function idx() { var i = ORDER.indexOf(S.tab); return i < 0 ? 0 : i; }
 
-  /* 滑动切页后会补发一次 click，会把页面再切一次 —— 吞掉它 */
+  /* 关键：拖过之后浏览器还会补一次 click，必须吞掉，否则会"多点一次 tab" */
   var suppressUntil = 0;
+  function suppressClick(ms) { suppressUntil = Date.now() + (ms || 450); }
   document.addEventListener('click', function (e) {
     if (Date.now() > suppressUntil) return;
     var t = e.target;
@@ -2587,7 +2592,6 @@ setTimeout(syncSeg, 0);
     var name = ORDER[(idx() + dir + n) % n];
     showTab(name);
     if (name === 'air' && !S.air) loadAir();
-    suppressUntil = Date.now() + 420;
   }
 
   function clearHold() {
@@ -2596,7 +2600,7 @@ setTimeout(syncSeg, 0);
     contentHeld = false;
   }
 
-  /* ---------- 水珠 ---------- */
+  /* ---------- 跟手的玻璃块 ---------- */
   var knob = null;
   function ensureKnob() {
     if (!barEl) return null;
@@ -2607,11 +2611,11 @@ setTimeout(syncSeg, 0);
     }
     return knob;
   }
-  function placeKnob(clientX, v) {
+  function placeKnob(clientX) {
     var k = ensureKnob();
     if (!k || !barEl) return;
     var r = barEl.getBoundingClientRect();
-    var x = Math.max(34, Math.min(r.width - 34, clientX - r.left));
+    var x = Math.max(30, Math.min(r.width - 30, clientX - r.left));
     k.style.left = x + 'px';
   }
   ensureKnob();
@@ -2623,13 +2627,13 @@ setTimeout(syncSeg, 0);
     if (!inBar && e.target.closest && e.target.closest(SKIP)) { axis = 'skip'; return; }
     sx = t.clientX; sy = t.clientY; st = Date.now();
     lastX = t.clientX; lastT = st;
+    peakDx = 0; peakV = 0;
     axis = null;
     clearHold();
     if (inBar) {
-      placeKnob(t.clientX, 0);
+      placeKnob(t.clientX);
       longTimer = setTimeout(function () { if (barEl) barEl.classList.add('dragging'); }, HOLD_MS);
     } else {
-      // 内容区：只记录"长按已满足"，不碰底栏任何状态
       longTimer = setTimeout(function () { contentHeld = true; }, HOLD_MS);
     }
   }
@@ -2640,10 +2644,13 @@ setTimeout(syncSeg, 0);
     var t = e.touches[0];
     var now = Date.now();
     var dt = Math.max(1, now - lastT);
-    var v = (t.clientX - lastX) / dt;   // px/ms
+    var v = Math.abs(t.clientX - lastX) / dt;
+    if (v > peakV) peakV = v;
     lastX = t.clientX; lastT = now;
+
     var dx = t.clientX - sx, dy = t.clientY - sy;
-    if (inBar) placeKnob(t.clientX, v);
+    if (Math.abs(dx) > Math.abs(peakDx)) peakDx = dx;
+    if (inBar) placeKnob(t.clientX);
     if (!axis) {
       if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.25) axis = 'x';
       else if (Math.abs(dy) > 10) { axis = 'y'; if (!inBar) clearHold(); }
@@ -2651,27 +2658,30 @@ setTimeout(syncSeg, 0);
   }
 
   function onEnd(e) {
-    var held = Date.now() - st;
     var wasBar = inBar;
     var longEnough = contentHeld;
     var t = (e.changedTouches && e.changedTouches[0]) || null;
     if (!t) { clearHold(); axis = null; return; }
-    var dx = t.clientX - sx;
-    var v = Math.abs((t.clientX - lastX) / Math.max(1, Date.now() - lastT));
-    var moved = Math.abs(dx);
+
+    var total = Math.abs(t.clientX - sx) + Math.abs(t.clientY - sy);
+    var peak = Math.abs(peakDx);
     var horizontal = axis === 'x';
-
     clearHold();
-    if (axis === 'skip' || axis === 'multi') { axis = null; return; }
 
-    var fire = false;
-    if (horizontal) {
-      if (wasBar) fire = moved >= TH_BAR || (moved >= 16 && v >= 0.45);
-      else fire = longEnough && moved >= TH_PANEL;
+    if (axis !== 'skip' && axis !== 'multi') {
+      var fire = false;
+      if (horizontal) {
+        if (wasBar) fire = peak >= BAR_MIN || (peak >= BAR_FLICK && peakV >= FLICK_V);
+        else fire = longEnough && peak >= PANEL_MIN;
+      }
+      if (fire) go(peakDx < 0 ? 1 : -1);
     }
-    if (fire) go(dx < 0 ? 1 : -1);
+
+    // 只有"真的拖动过"才吞掉随后补发的 click；轻点（<8px）必须放行，否则点 tab 会失灵
+    if (total > 8) suppressClick(wasBar ? 600 : 400);
+
     axis = null;
-    contentHeld = false;
+    inBar = false;
   }
 
   document.addEventListener('touchstart', onStart, { passive: true });
@@ -4648,9 +4658,10 @@ function renderWind() {
 
 
 /* ---------- 版本与更新记录 ---------- */
-var APP_VERSION = '1.30';
+var APP_VERSION = '1.31';
 /* 日期一律以实际发版当天为准；写之前先看系统时间，别猜 */
 var CHANGELOG = [
+   { v:'1.31', d:'2026-11-27', items:['修复滑动切页不准的真凶：拖完松手浏览器还会补一次点击，等于又点了一下手指下的 tab（所以会连跳/跳错）', '位移阈值改成按「拖动过程中的最大距离」算，拖出去再拉回来也能正确识别', '加了快滑识别：位移够大或速度够快都算，轻点仍然是切换而不是被吞'] },
    { v:'1.30', d:'2026-11-27', items:['拖动反馈改成透明玻璃圆角方块（之前的水珠形变取消）', '玻璃块 58×58、圆角 18，只留极淡白渐变 + 顶边高光 + 背景折射，能透出下面的图标'] },
    { v:'1.29', d:'2026-11-27', items:['修复：在其它页面长按也会把底栏点亮（现在只有真的按在底栏上才有水珠反馈）', '修复：滑动切页不准 —— 按方向 + 速度判定，并吞掉浏览器补发的那次点击（以前会连跳两页）', '水珠加大到 64px，拖动时按速度压扁拉长、松手回弹，更像水滴'] },
    { v:'1.28', d:'2026-11-27', items:['长按底栏拖动时恢复玻璃反馈：手指下方跟一颗玻璃光球，底栏同时提亮加折射', '光球只做位移、底栏本身不移动，所以不会再出现「错位」'] },
