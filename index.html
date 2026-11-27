@@ -7,15 +7,34 @@
 <title>Sunglow · 霞光预报</title>
 <style>
   :root {
-    --bg:#0b0d14; --card:#14171f; --line:#232732; --text:#eef2f8; --muted:#8b93a3;
+    --bg:#0b0d14; --card:rgba(255,255,255,.06); --line:#232732; --text:#eef2f8; --muted:#8b93a3;
     --sun:#ffb454; --input:#101319;
+    --glassBorder:rgba(255,255,255,.16);
+    --glassHi:rgba(255,255,255,.38);
+    --glassLo:rgba(0,0,0,.35);
+    --glassShadow:0 12px 30px rgba(0,0,0,.45);
+    --refract:rgba(150,180,255,.10);
+    --blob1:rgba(255,138,76,.42);
+    --blob2:rgba(122,138,255,.38);
+    --blob3:rgba(86,208,214,.26);
   }
   body.light {
-    --bg:#f4f6fa; --card:#ffffff; --line:#dfe4ee; --text:#111826; --muted:#4e5a6b;
+    --bg:#eef1f6; --card:rgba(255,255,255,.62); --line:#dfe4ee; --text:#111826; --muted:#4e5a6b;
     --sun:#c9741a; --input:#eef2f8;
+    --glassBorder:rgba(255,255,255,.85);
+    --glassHi:rgba(255,255,255,.95);
+    --glassLo:rgba(80,95,120,.18);
+    --glassShadow:0 10px 26px rgba(40,55,80,.16);
+    --refract:rgba(120,160,255,.12);
+    --blob1:rgba(255,160,90,.34);
+    --blob2:rgba(130,150,255,.30);
+    --blob3:rgba(90,210,220,.24);
   }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { background: var(--bg); }
+  /* 光斑层要能透出来：html 铺底色（画布层），body 必须透明，
+     否则 body 的不透明背景会把 z-index:-1 的 .bgBlobs 整层盖住 */
+  html { background: var(--bg); }
+  body { background: transparent; }
   body {
     margin:0; color:var(--text);
     font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
@@ -502,14 +521,92 @@
   .mapBottom button.primary { background:var(--sun); border-color:transparent; color:#241505; font-weight:800; }
   .zoomBtns { position:absolute; z-index:4; right:14px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:8px; }
   .zoomBtns button { width:40px; height:40px; border-radius:10px; border:1px solid rgba(255,255,255,.25); background:rgba(0,0,0,.55); color:#fff; font-size:18px; }
+  /* ============================================================
+     液态玻璃（v1.23）—— 背景光斑 + 真实折射 + 高光边缘 + 边缘色散
+     ============================================================ */
+
+  .bgBlobs {
+    position: fixed;
+    inset: 0;
+    z-index: -1;              /* 必须负值：否则会盖住静态文字 */
+    pointer-events: none;
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(46% 30% at 14% 6%, var(--blob1), transparent 70%),
+      radial-gradient(52% 34% at 88% 26%, var(--blob2), transparent 72%),
+      radial-gradient(58% 38% at 45% 78%, var(--blob3), transparent 74%);
+    animation: blobDrift 26s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  @keyframes blobDrift {
+    0%   { transform: translate3d(0,0,0) scale(1); }
+    50%  { transform: translate3d(-2%,1.5%,0) scale(1.04); }
+    100% { transform: translate3d(2%,-1%,0) scale(1.02); }
+  }
+
+  /* 所有"卡片类"表面统一换成玻璃（.cdCard 自带深色渐变+白字，不能覆盖背景） */
+  .card, .listCard, .hCell, .aqiCard, .sheetCard, .locBtn, .iconBtn {
+    background: var(--card) !important;
+    border-color: var(--glassBorder) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(180%) brightness(1.06);
+    backdrop-filter: blur(18px) saturate(180%) brightness(1.06);
+    box-shadow:
+      var(--glassShadow),
+      inset 0 1px 0 var(--glassHi),
+      inset 0 -1px 0 var(--glassLo),
+      inset 0 0 40px var(--refract);
+  }
+
+  /* 倒计时卡：保留原本的深色渐变（白字靠它），只补玻璃的边与折射 */
+  .cdCard {
+    border-color: rgba(255,255,255,.18) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(170%);
+    backdrop-filter: blur(16px) saturate(170%);
+    box-shadow:
+      0 12px 28px rgba(0,0,0,.36),
+      inset 0 1px 0 rgba(255,255,255,.42),
+      inset 0 -1px 0 rgba(0,0,0,.26),
+      inset 0 0 34px rgba(150,180,255,.10);
+  }
+
+  /* 天空卡本身就是染色玻璃，只补高光边与色散 */
+  .skyCard {
+    border-color: rgba(255,255,255,.22) !important;
+    box-shadow:
+      0 14px 34px rgba(0,0,0,.42),
+      inset 0 1px 0 rgba(255,255,255,.52),
+      inset 0 -1px 0 rgba(0,0,0,.28),
+      inset 0 0 44px rgba(150,180,255,.10);
+  }
+  .skyCard::before {
+    content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    background:
+      radial-gradient(58% 52% at 6% 100%, rgba(120,160,255,.13), transparent 70%),
+      radial-gradient(52% 48% at 96% 0%, rgba(255,190,140,.15), transparent 70%),
+      radial-gradient(26% 20% at 12% 5%, rgba(255,255,255,.20), transparent 64%);
+  }
+  .skyCard::after {
+    content:''; position:absolute; top:-60%; left:-40%; width:58%; height:220%;
+    pointer-events:none; transform:rotate(8deg);
+    background: linear-gradient(100deg,
+      rgba(255,255,255,0) 0%, rgba(255,255,255,.16) 45%,
+      rgba(255,255,255,.03) 56%, rgba(255,255,255,0) 100%);
+    animation: sheenSweep 11s ease-in-out infinite;
+  }
+  @keyframes sheenSweep {
+    0%,62% { transform:translateX(-30%) rotate(8deg); opacity:0; }
+    72%    { opacity:1; }
+    100%   { transform:translateX(320%) rotate(8deg); opacity:0; }
+  }
 </style>
 </head>
 <body>
+<div class="bgBlobs" aria-hidden="true"></div>
 <div id="splash">
   <img class="spIcon" src="icon.png" alt="">
   <div class="spName">Sunglow</div>
   <div class="spSub">朝霞 · 晚霞 · 火烧云</div>
-  <div class="spVer" id="spVer">v1.22</div>
+  <div class="spVer" id="spVer">v1.23</div>
 </div>
 
 <script>
@@ -541,7 +638,7 @@
 <header>
   <div>
     <h1>Sunglow</h1>
-    <div class="ver">朝霞 · 晚霞 · 火烧云 · v1.22</div>
+    <div class="ver">朝霞 · 晚霞 · 火烧云 · v1.23</div>
   </div>
   <div class="hbtns">
     <button class="locBtn" id="locBtn">
@@ -625,7 +722,7 @@
 
     <div class="card">
       <h2>关于</h2>
-      <div class="kv"><span>版本</span><b id="verTap" data-verify="1">1.22</b></div>
+      <div class="kv"><span>版本</span><b id="verTap" data-verify="1">1.23</b></div>
       <div class="kv"><span>开发者</span><b>DeepSeek · BobLi（只提要求）</b></div>
       <div class="kv"><span>联系 QQ</span><b id="qqCopy" class="copyQQ">3253132384</b></div>
       <div class="kv"><span>网页版</span><a class="link" href="https://bobli224427.github.io/sunglow-app/">bobli224427.github.io/sunglow-app</a></div>
@@ -4130,9 +4227,10 @@ function renderWind() {
 
 
 /* ---------- 版本与更新记录 ---------- */
-var APP_VERSION = '1.22';
+var APP_VERSION = '1.23';
 /* 日期一律以实际发版当天为准；写之前先看系统时间，别猜 */
 var CHANGELOG = [
+   { v:'1.23', d:'2026-11-27', items:['界面换成液态玻璃：背景光斑缓慢漂移，卡片真实折射背景（backdrop-filter 模糊 + 提饱和 + 提亮），叠加边缘色散与左上镜面高光，天空卡有一道缓慢扫过的高光', '深浅色主题分别调过玻璃浓度与光斑强度，浅色下白字依然清楚'] },
   { v:'1.22', d:'2026-11-03', items:['混合明细原来只列 ECMWF 和 GFS，ICON 明明参与合并却不显示（还会被误标成 ECMWF）；现在按实际源全列，并标明几家'] },
   { v:'1.21', d:'2026-11-03', items:['机场只有 CAVOK（≥10 km）时，补出来的估算值不再标「≥」，避免看着像「至少 15 km」'] },
   { v:'1.20', d:'2026-11-03', items:['能见度推算重标定：PM2.5→能见度对照表整体偏低一档（51.7 被算成 8.3 km，实况 15~18 km），已按实测重标', '湿度惩罚放缓，不再对低值二次打折', '没有机场实测时，用模型能见度与推算值互相校验，并标注来源「实测 / 模型 / 推算」'] },
