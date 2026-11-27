@@ -7,8 +7,9 @@
 <title>Sunglow · 霞光预报</title>
 <style>
   :root {
-    --bg:#0b0d14; --card:rgba(255,255,255,.06); --line:#232732; --text:#eef2f8; --muted:#8b93a3;
+    --bg:#0b0d14; --card:rgba(255,255,255,.045); --line:#232732; --text:#eef2f8; --muted:#8b93a3;
     --sun:#ffb454; --input:#101319;
+    --glassBtn:rgba(255,255,255,.055);
     --glassBorder:rgba(255,255,255,.16);
     --glassHi:rgba(255,255,255,.38);
     --glassLo:rgba(0,0,0,.35);
@@ -19,8 +20,9 @@
     --blob3:rgba(86,208,214,.26);
   }
   body.light {
-    --bg:#eef1f6; --card:rgba(255,255,255,.62); --line:#dfe4ee; --text:#111826; --muted:#4e5a6b;
+    --bg:#eef1f6; --card:rgba(255,255,255,.50); --line:#dfe4ee; --text:#111826; --muted:#4e5a6b;
     --sun:#c9741a; --input:#eef2f8;
+    --glassBtn:rgba(255,255,255,.55);
     --glassBorder:rgba(255,255,255,.85);
     --glassHi:rgba(255,255,255,.95);
     --glassLo:rgba(80,95,120,.18);
@@ -184,7 +186,13 @@
   .aodBar i { display:block; height:100%; border-radius:5px; transition:width .4s ease; }
   .srcTag { display:inline-block; margin-top:8px; font-size:10.5px; padding:3px 8px; border-radius:999px; background:rgba(0,0,0,.34); color:rgba(255,255,255,.9); border:1px solid rgba(255,255,255,.16); position:relative; z-index:1; }
   .metrics { display:flex; gap:8px; margin-top:12px; position:relative; z-index:1; }
-  .metric { flex:1; background:rgba(0,0,0,.42); border-radius:10px; padding:9px 4px; text-align:center; border:1px solid rgba(255,255,255,.10); }
+  .metric {
+    flex:1; background:rgba(255,255,255,.13); border-radius:10px; padding:9px 4px; text-align:center;
+    border:1px solid rgba(255,255,255,.22);
+    -webkit-backdrop-filter: blur(10px) saturate(160%);
+    backdrop-filter: blur(10px) saturate(160%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.42), inset 0 -1px 0 rgba(0,0,0,.20);
+  }
   .metric i { display:block; font-size:10.5px; color:rgba(255,255,255,.8); font-style:normal; }
   .metric b { display:block; font-size:14px; margin-top:3px; color:#fff; font-weight:800; }
 
@@ -607,8 +615,8 @@
     border-radius: 24px !important;
     padding: 6px !important;
     background:
-      linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,0) 48%),
-      rgba(255,255,255,.06) !important;
+      linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,0) 48%),
+      rgba(255,255,255,.045) !important;
     -webkit-backdrop-filter: blur(24px) saturate(190%) brightness(1.12) !important;
     backdrop-filter: blur(24px) saturate(190%) brightness(1.12) !important;
     border: 1px solid rgba(255,255,255,.18) !important;
@@ -620,7 +628,7 @@
   }
   body.light .tabbar {
     background:
-      linear-gradient(160deg, rgba(255,255,255,.92), rgba(255,255,255,.55)) !important;
+      linear-gradient(160deg, rgba(255,255,255,.82), rgba(255,255,255,.42)) !important;
     border-color: rgba(255,255,255,.95) !important;
     box-shadow:
       0 14px 30px rgba(40,55,80,.18),
@@ -651,13 +659,13 @@
   .segGlass {
     display: flex; gap: 4px; padding: 4px;
     border-radius: 15px;
-    background: rgba(0,0,0,.20);
+    background: rgba(0,0,0,.12);
     border: 1px solid var(--glassBorder);
-    box-shadow: inset 0 1px 4px rgba(0,0,0,.38);
+    box-shadow: inset 0 1px 4px rgba(0,0,0,.28);
     -webkit-backdrop-filter: blur(12px) saturate(160%);
     backdrop-filter: blur(12px) saturate(160%);
   }
-  body.light .segGlass { background: rgba(255,255,255,.55); box-shadow: inset 0 1px 3px rgba(80,95,120,.16); }
+  body.light .segGlass { background: rgba(255,255,255,.42); box-shadow: inset 0 1px 3px rgba(80,95,120,.14); }
   .segGlass button {
     border: 0; background: transparent; color: var(--muted);
     font-size: 13px; font-weight: 600; padding: 7px 13px; border-radius: 12px;
@@ -674,6 +682,46 @@
   .segGlass button:active { transform: scale(.95); }
 
   .srOnly { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
+
+  /* ---- 所有按钮：统一液态玻璃 ---- */
+  .modelRow button, .chip, .segGlass button,
+  .cfTop button, .cfCtrl button, .cmCtrl button, .cmFullTop button, .cmFullCtrl button,
+  .tyZoom button, .tyFullTop button, .tyFullCtrl button {
+    background: var(--glassBtn);
+    border: 1px solid var(--glassBorder);
+    color: var(--text);
+    -webkit-backdrop-filter: blur(14px) saturate(170%) brightness(1.06);
+    backdrop-filter: blur(14px) saturate(170%) brightness(1.06);
+    box-shadow:
+      inset 0 1px 0 var(--glassHi),
+      inset 0 -1px 0 var(--glassLo),
+      0 8px 20px rgba(0,0,0,.22);
+    transition: background .18s ease, box-shadow .22s ease, transform .12s ease, color .16s ease;
+  }
+  .modelRow button:active, .chip:active,
+  .cfTop button:active, .cfCtrl button:active, .cmCtrl button:active,
+  .tyZoom button:active, .tyFullTop button:active, .tyFullCtrl button:active {
+    transform: scale(.95);
+  }
+
+  /* 选中态：暖色玻璃，和底栏选中项同一套语言 */
+  .modelRow button.on, .chip.on {
+    color: var(--sun);
+    font-weight: 700;
+    background: linear-gradient(160deg, rgba(255,180,84,.26), rgba(255,180,84,.10));
+    border-color: rgba(255,180,84,.55);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.45),
+      0 0 22px rgba(255,180,84,.26),
+      0 0 0 1px rgba(255,180,84,.28);
+    text-shadow: 0 0 10px rgba(255,180,84,.45);
+  }
+  /* 分段按钮已在上面的 .segGlass 里定义，这里只补底色变量 */
+  .segGlass button { background: transparent; border-color: transparent; box-shadow: none; }
+  .segGlass button.on {
+    background: linear-gradient(160deg, rgba(255,255,255,.20), rgba(255,255,255,.05));
+    border-color: transparent;
+  }
 </style>
 </head>
 <body>
@@ -682,7 +730,7 @@
   <img class="spIcon" src="icon.png" alt="">
   <div class="spName">Sunglow</div>
   <div class="spSub">朝霞 · 晚霞 · 火烧云</div>
-  <div class="spVer" id="spVer">v1.24</div>
+  <div class="spVer" id="spVer">v1.25</div>
 </div>
 
 <script>
@@ -714,7 +762,7 @@
 <header>
   <div>
     <h1>Sunglow</h1>
-    <div class="ver">朝霞 · 晚霞 · 火烧云 · v1.24</div>
+    <div class="ver">朝霞 · 晚霞 · 火烧云 · v1.25</div>
   </div>
   <div class="hbtns">
     <button class="locBtn" id="locBtn">
@@ -807,7 +855,7 @@
 
     <div class="card">
       <h2>关于</h2>
-      <div class="kv"><span>版本</span><b id="verTap" data-verify="1">1.24</b></div>
+      <div class="kv"><span>版本</span><b id="verTap" data-verify="1">1.25</b></div>
       <div class="kv"><span>开发者</span><b>DeepSeek · BobLi（只提要求）</b></div>
       <div class="kv"><span>联系 QQ</span><b id="qqCopy" class="copyQQ">3253132384</b></div>
       <div class="kv"><span>网页版</span><a class="link" href="https://bobli224427.github.io/sunglow-app/">bobli224427.github.io/sunglow-app</a></div>
@@ -4405,9 +4453,10 @@ function renderWind() {
 
 
 /* ---------- 版本与更新记录 ---------- */
-var APP_VERSION = '1.24';
+var APP_VERSION = '1.25';
 /* 日期一律以实际发版当天为准；写之前先看系统时间，别猜 */
 var CHANGELOG = [
+   { v:'1.25', d:'2026-11-27', items:['预报页的 ECMWF / GFS / ICON / 混合 四个按钮改成玻璃卡片，选中项是暖色玻璃', '全站按钮统一液态玻璃（地图缩放、图表控件、筛选 chip 都在内）', '整体透明度再降一档，背景光斑透过玻璃更明显'] },
    { v:'1.24', d:'2026-11-27', items:['底栏改成悬浮式液态玻璃：圆角浮起、真实折射、选中项有暖色光晕', '新增手势：底栏上左右滑动切换页面；任意处长按后左右滑动也能切换（地图与下拉框不抢手势）', '设置页的主题与语言从下拉框改成玻璃分段按钮，点一下就切'] },
    { v:'1.23', d:'2026-11-27', items:['界面换成液态玻璃：背景光斑缓慢漂移，卡片真实折射背景（backdrop-filter 模糊 + 提饱和 + 提亮），叠加边缘色散与左上镜面高光，天空卡有一道缓慢扫过的高光', '深浅色主题分别调过玻璃浓度与光斑强度，浅色下白字依然清楚'] },
   { v:'1.22', d:'2026-11-03', items:['混合明细原来只列 ECMWF 和 GFS，ICON 明明参与合并却不显示（还会被误标成 ECMWF）；现在按实际源全列，并标明几家'] },
