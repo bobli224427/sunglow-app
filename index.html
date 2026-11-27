@@ -53,7 +53,7 @@
   .locBtn { border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:12px; padding:9px 12px; font-size:13px; display:flex; align-items:center; gap:6px; max-width:42vw; }
   .locBtn span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
-  main { padding: 4px 14px calc(96px + env(safe-area-inset-bottom)); }
+  main { padding: 4px 14px calc(112px + env(safe-area-inset-bottom)); }
   .panel { display:none; }
   .panel.on { display:block; animation: fade .22s ease both; }
   @keyframes fade { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
@@ -742,6 +742,73 @@
     user-select: text;
     -webkit-touch-callout: default;
   }
+
+  /* ---- 位置页：操作按钮 / 常用城市 ---- */
+  .sheetActions button, .cityGrid button {
+    background: var(--glassBtn) !important;
+    border: 1px solid var(--glassBorder) !important;
+    color: var(--text) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(172%) brightness(1.06);
+    backdrop-filter: blur(14px) saturate(172%) brightness(1.06);
+    box-shadow:
+      inset 0 1px 0 var(--glassHi),
+      inset 0 -1px 0 var(--glassLo),
+      0 8px 20px rgba(0,0,0,.22);
+    transition: transform .12s ease, background .18s ease, box-shadow .22s ease, color .16s ease;
+  }
+  .sheetActions button:active, .cityGrid button:active { transform: scale(.96); }
+
+  /* 主操作（地图选点）：暖色玻璃 */
+  .sheetActions button.primary {
+    color: #fff2de !important;
+    background: linear-gradient(160deg, rgba(255,180,84,.44), rgba(255,180,84,.20)) !important;
+    border-color: rgba(255,180,84,.62) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.55),
+      0 10px 24px rgba(200,120,40,.28),
+      0 0 0 1px rgba(255,180,84,.30);
+    text-shadow: 0 1px 6px rgba(110,55,10,.45);
+  }
+  .sheetActions button.soon { opacity: .5; }
+
+  /* 浅色主题下暖色玻璃本身偏亮，主按钮文字要换深棕，否则白字看不清 */
+  body.light .sheetActions button.primary {
+    color: #7a3f06 !important;
+    text-shadow: none;
+  }
+
+  /* 选中的常用城市 */
+  .cityGrid button.on {
+    color: var(--sun) !important;
+    font-weight: 700;
+    background: linear-gradient(160deg, rgba(255,180,84,.26), rgba(255,180,84,.10)) !important;
+    border-color: rgba(255,180,84,.55) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.45),
+      0 0 20px rgba(255,180,84,.24);
+    text-shadow: 0 0 10px rgba(255,180,84,.4);
+  }
+
+  /* ---- 地图底部按钮：压在深色地图上，用白玻璃 + 白字 ---- */
+  .mapBottom button {
+    background: rgba(255,255,255,.13) !important;
+    border: 1px solid rgba(255,255,255,.30) !important;
+    color: #ffffff !important;
+    -webkit-backdrop-filter: blur(18px) saturate(185%) brightness(1.12);
+    backdrop-filter: blur(18px) saturate(185%) brightness(1.12);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.5),
+      inset 0 -1px 0 rgba(0,0,0,.28),
+      0 10px 26px rgba(0,0,0,.4);
+    transition: transform .12s ease, background .18s ease;
+  }
+  .mapBottom button:active { transform: scale(.96); }
+  .mapBottom button.primary {
+    background: linear-gradient(160deg, rgba(255,180,84,.46), rgba(255,180,84,.22)) !important;
+    border-color: rgba(255,180,84,.65) !important;
+    color: #fff4e2 !important;
+    text-shadow: 0 1px 6px rgba(110,55,10,.45);
+  }
 </style>
 </head>
 <body>
@@ -750,7 +817,7 @@
   <img class="spIcon" src="icon.png" alt="">
   <div class="spName">Sunglow</div>
   <div class="spSub">朝霞 · 晚霞 · 火烧云</div>
-  <div class="spVer" id="spVer">v1.26</div>
+  <div class="spVer" id="spVer">v1.27</div>
 </div>
 
 <script>
@@ -782,7 +849,7 @@
 <header>
   <div>
     <h1>Sunglow</h1>
-    <div class="ver">朝霞 · 晚霞 · 火烧云 · v1.26</div>
+    <div class="ver">朝霞 · 晚霞 · 火烧云 · v1.27</div>
   </div>
   <div class="hbtns">
     <button class="locBtn" id="locBtn">
@@ -875,7 +942,7 @@
 
     <div class="card">
       <h2>关于</h2>
-      <div class="kv"><span>版本</span><b id="verTap" data-verify="1">1.26</b></div>
+      <div class="kv"><span>版本</span><b id="verTap" data-verify="1">1.27</b></div>
       <div class="kv"><span>开发者</span><b>DeepSeek · BobLi（只提要求）</b></div>
       <div class="kv"><span>联系 QQ</span><b id="qqCopy" class="copyQQ">3253132384</b></div>
       <div class="kv"><span>网页版</span><a class="link" href="https://bobli224427.github.io/sunglow-app/">bobli224427.github.io/sunglow-app</a></div>
@@ -4485,9 +4552,10 @@ function renderWind() {
 
 
 /* ---------- 版本与更新记录 ---------- */
-var APP_VERSION = '1.26';
+var APP_VERSION = '1.27';
 /* 日期一律以实际发版当天为准；写之前先看系统时间，别猜 */
 var CHANGELOG = [
+   { v:'1.27', d:'2026-11-27', items:['位置页按钮全部玻璃化：使用当前位置 / 地图选点 / 常用城市 / 地图底部按钮', '地图上的按钮用白玻璃，压在深色地图上也不糊'] },
    { v:'1.26', d:'2026-11-27', items:['修复：长按底栏时整条会位移「错位」（长按反馈改成只发光，不做 transform）', '修复：设置页切到中文后语言按钮被挤到换行（行内不换行 + 按钮不折行 + 控件不收缩）', '修复：长按弹「复制/搜索」系统菜单（关掉 WebView 的文本选择与原生菜单，输入框除外）'] },
    { v:'1.25', d:'2026-11-27', items:['预报页的 ECMWF / GFS / ICON / 混合 四个按钮改成玻璃卡片，选中项是暖色玻璃', '全站按钮统一液态玻璃（地图缩放、图表控件、筛选 chip 都在内）', '整体透明度再降一档，背景光斑透过玻璃更明显'] },
    { v:'1.24', d:'2026-11-27', items:['底栏改成悬浮式液态玻璃：圆角浮起、真实折射、选中项有暖色光晕', '新增手势：底栏上左右滑动切换页面；任意处长按后左右滑动也能切换（地图与下拉框不抢手势）', '设置页的主题与语言从下拉框改成玻璃分段按钮，点一下就切'] },
