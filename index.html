@@ -664,28 +664,44 @@
     /* 透明玻璃：极淡的白渐变，靠顶边高光和折射出质感 */
     background: linear-gradient(
       160deg,
-      rgba(255,255,255,.17) 0%,
-      rgba(255,255,255,.06) 52%,
-      rgba(255,255,255,.02) 100%);
-    border: 1px solid rgba(255,255,255,.40);
+      rgba(255,255,255,.10) 0%,
+      rgba(255,255,255,.035) 52%,
+      rgba(255,255,255,.012) 100%);
+    border: 1px solid rgba(255,255,255,.30);
     box-shadow:
       inset 0 1px 0 rgba(255,255,255,.60),
       inset 0 -1px 0 rgba(0,0,0,.16),
       inset 0 0 22px rgba(255,255,255,.07),
       0 8px 22px rgba(0,0,0,.30),
       0 0 18px rgba(255,180,84,.18);
-    -webkit-backdrop-filter: blur(16px) saturate(190%) brightness(1.16);
-    backdrop-filter: blur(16px) saturate(190%) brightness(1.16);
+    -webkit-backdrop-filter: blur(14px) saturate(185%) brightness(1.12);
+    backdrop-filter: blur(14px) saturate(185%) brightness(1.12);
     transform: scale(.88);
     transition:
       opacity .16s ease,
-      transform .26s cubic-bezier(.34, 1.4, .64, 1),
-      left .05s linear;
+      transform .26s cubic-bezier(.34, 1.5, .64, 1),
+      left .2s cubic-bezier(.34, 1.62, .64, 1);
     will-change: left, transform;
   }
   .tabbar.dragging .tabbarKnob {
     opacity: 1;
     transform: scale(1);
+  }
+
+  /* 吸附到某个 tab 时弹一下 */
+  @keyframes knobSnap {
+    0%   { transform: scale(1); }
+    38%  { transform: scale(1.10, .92); }
+    70%  { transform: scale(.96, 1.05); }
+    100% { transform: scale(1); }
+  }
+  .tabbarKnob.snap { animation: knobSnap .34s cubic-bezier(.34, 1.6, .64, 1); }
+
+  /* 拖动中被选中的 tab：跟着玻璃框一起亮 */
+  .tabbar button.picking {
+    color: var(--sun);
+    background: linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,.03));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 16px rgba(255,180,84,.18);
   }
   .tabbar button { border-radius: 18px; transition: color .18s ease, background .2s ease, box-shadow .25s ease, transform .12s ease; }
   .tabbar button.on {
@@ -862,7 +878,7 @@
   <img class="spIcon" src="icon.png" alt="">
   <div class="spName">Sunglow</div>
   <div class="spSub">朝霞 · 晚霞 · 火烧云</div>
-  <div class="spVer" id="spVer">v1.31</div>
+  <div class="spVer" id="spVer">v1.32</div>
 </div>
 
 <script>
@@ -894,7 +910,7 @@
 <header>
   <div>
     <h1>Sunglow</h1>
-    <div class="ver">朝霞 · 晚霞 · 火烧云 · v1.31</div>
+    <div class="ver">朝霞 · 晚霞 · 火烧云 · v1.32</div>
   </div>
   <div class="hbtns">
     <button class="locBtn" id="locBtn">
@@ -987,7 +1003,7 @@
 
     <div class="card">
       <h2>关于</h2>
-      <div class="kv"><span>版本</span><b id="verTap" data-verify="1">1.31</b></div>
+      <div class="kv"><span>版本</span><b id="verTap" data-verify="1">1.32</b></div>
       <div class="kv"><span>开发者</span><b>DeepSeek · BobLi（只提要求）</b></div>
       <div class="kv"><span>联系 QQ</span><b id="qqCopy" class="copyQQ">3253132384</b></div>
       <div class="kv"><span>网页版</span><a class="link" href="https://bobli224427.github.io/sunglow-app/">bobli224427.github.io/sunglow-app</a></div>
@@ -2600,8 +2616,11 @@ setTimeout(syncSeg, 0);
     contentHeld = false;
   }
 
-  /* ---------- 跟手的玻璃块 ---------- */
+  /* ---------- 跟手的玻璃块：吸附到 tab 上 ---------- */
   var knob = null;
+  var pickIdx = -1;
+  var dragActive = false;
+
   function ensureKnob() {
     if (!barEl) return null;
     if (!knob) {
@@ -2611,12 +2630,50 @@ setTimeout(syncSeg, 0);
     }
     return knob;
   }
-  function placeKnob(clientX) {
+  function tabs() {
+    return [].slice.call(barEl.querySelectorAll('button')).filter(function (b) {
+      return b.dataset && b.dataset.tab;
+    });
+  }
+  /* 手指 / 框 落在哪个 tab 上 */
+  function tabAt(clientX) {
+    var list = tabs();
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i].getBoundingClientRect();
+      if (clientX >= r.left && clientX <= r.right) return i;
+    }
+    return clientX < barEl.getBoundingClientRect().left ? 0 : list.length - 1;
+  }
+  function centerOf(idx) {
+    var list = tabs();
+    var b = list[idx];
+    if (!b) return null;
+    var r = b.getBoundingClientRect();
+    var br = barEl.getBoundingClientRect();
+    return r.left + r.width / 2 - br.left;
+  }
+  function paintPick(idx) {
+    tabs().forEach(function (b, i) { b.classList.toggle('picking', i === idx); });
+  }
+  function snapTo(idx) {
     var k = ensureKnob();
-    if (!k || !barEl) return;
-    var r = barEl.getBoundingClientRect();
-    var x = Math.max(30, Math.min(r.width - 30, clientX - r.left));
-    k.style.left = x + 'px';
+    if (!k) return;
+    var c = centerOf(idx);
+    if (c == null) return;
+    k.style.left = c + 'px';
+    paintPick(idx);
+    if (idx !== pickIdx) {
+      pickIdx = idx;
+      k.classList.remove('snap');
+      void k.offsetWidth;
+      k.classList.add('snap');
+    }
+  }
+  function clearPick() {
+    paintPick(-1);
+    pickIdx = -1;
+    dragActive = false;
+    if (knob) knob.classList.remove('snap');
   }
   ensureKnob();
 
@@ -2630,8 +2687,16 @@ setTimeout(syncSeg, 0);
     peakDx = 0; peakV = 0;
     axis = null;
     clearHold();
+    clearPick();
+    // 新的触摸开始 = 上一次手势彻底结束，之前的 click 屏蔽必须立刻解除，
+    // 否则"拖完马上轻点 tab"会被误吞
+    suppressUntil = 0;
     if (inBar) {
-      placeKnob(t.clientX);
+      var k = ensureKnob();
+      if (k && barEl) {
+        var br = barEl.getBoundingClientRect();
+        k.style.left = Math.max(30, Math.min(br.width - 30, t.clientX - br.left)) + 'px';
+      }
       longTimer = setTimeout(function () { if (barEl) barEl.classList.add('dragging'); }, HOLD_MS);
     } else {
       longTimer = setTimeout(function () { contentHeld = true; }, HOLD_MS);
@@ -2650,7 +2715,11 @@ setTimeout(syncSeg, 0);
 
     var dx = t.clientX - sx, dy = t.clientY - sy;
     if (Math.abs(dx) > Math.abs(peakDx)) peakDx = dx;
-    if (inBar) placeKnob(t.clientX);
+
+    if (inBar) {
+      if (!dragActive && Math.abs(dx) > 6) dragActive = true;
+      if (dragActive) snapTo(tabAt(t.clientX));
+    }
     if (!axis) {
       if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.25) axis = 'x';
       else if (Math.abs(dy) > 10) { axis = 'y'; if (!inBar) clearHold(); }
@@ -2661,25 +2730,35 @@ setTimeout(syncSeg, 0);
     var wasBar = inBar;
     var longEnough = contentHeld;
     var t = (e.changedTouches && e.changedTouches[0]) || null;
-    if (!t) { clearHold(); axis = null; return; }
+    if (!t) { clearHold(); clearPick(); axis = null; return; }
 
     var total = Math.abs(t.clientX - sx) + Math.abs(t.clientY - sy);
     var peak = Math.abs(peakDx);
     var horizontal = axis === 'x';
+    var picked = pickIdx;
+    var pickedDrag = dragActive;
+
     clearHold();
 
-    if (axis !== 'skip' && axis !== 'multi') {
-      var fire = false;
-      if (horizontal) {
-        if (wasBar) fire = peak >= BAR_MIN || (peak >= BAR_FLICK && peakV >= FLICK_V);
-        else fire = longEnough && peak >= PANEL_MIN;
+    if (wasBar) {
+      // 选中式：松手直接切到玻璃框盖住的那个 tab
+      if (pickedDrag && picked >= 0) {
+        var name = ORDER[picked];
+        if (name && name !== S.tab) {
+          showTab(name);
+          if (name === 'air' && !S.air) loadAir();
+        }
+        suppressClick(650);
       }
-      if (fire) go(peakDx < 0 ? 1 : -1);
+    } else if (axis !== 'skip' && axis !== 'multi' && horizontal && longEnough && peak >= PANEL_MIN) {
+      // 内容区长按后滑动：仍然用"上一页/下一页"
+      go(peakDx < 0 ? 1 : -1);
+      suppressClick(400);
+    } else if (total > 8) {
+      suppressClick(400);
     }
 
-    // 只有"真的拖动过"才吞掉随后补发的 click；轻点（<8px）必须放行，否则点 tab 会失灵
-    if (total > 8) suppressClick(wasBar ? 600 : 400);
-
+    clearPick();
     axis = null;
     inBar = false;
   }
@@ -2687,7 +2766,7 @@ setTimeout(syncSeg, 0);
   document.addEventListener('touchstart', onStart, { passive: true });
   document.addEventListener('touchmove', onMove, { passive: true });
   document.addEventListener('touchend', onEnd, { passive: true });
-  document.addEventListener('touchcancel', function () { clearHold(); axis = null; }, { passive: true });
+  document.addEventListener('touchcancel', function () { clearHold(); clearPick(); axis = null; }, { passive: true });
 })();
 
 /* 长按不弹「复制/在网页中搜索」：拦掉 WebView 的原生菜单（输入框除外） */
@@ -4658,9 +4737,10 @@ function renderWind() {
 
 
 /* ---------- 版本与更新记录 ---------- */
-var APP_VERSION = '1.31';
+var APP_VERSION = '1.32';
 /* 日期一律以实际发版当天为准；写之前先看系统时间，别猜 */
 var CHANGELOG = [
+   { v:'1.32', d:'2026-11-27', items:['拖动底栏改成「选中式」：玻璃框吸附到最近的 tab 并高亮，松手就切到盖住的那个，不再按左右方向猜', '玻璃框再降一档透明度（白渐变 .10 → 顶部 .10/中间 .035），能看清下面的图标', '吸附到新 tab 时会弹一下（scale 1.10 → .96 → 1），移动用弹性曲线'] },
    { v:'1.31', d:'2026-11-27', items:['修复滑动切页不准的真凶：拖完松手浏览器还会补一次点击，等于又点了一下手指下的 tab（所以会连跳/跳错）', '位移阈值改成按「拖动过程中的最大距离」算，拖出去再拉回来也能正确识别', '加了快滑识别：位移够大或速度够快都算，轻点仍然是切换而不是被吞'] },
    { v:'1.30', d:'2026-11-27', items:['拖动反馈改成透明玻璃圆角方块（之前的水珠形变取消）', '玻璃块 58×58、圆角 18，只留极淡白渐变 + 顶边高光 + 背景折射，能透出下面的图标'] },
    { v:'1.29', d:'2026-11-27', items:['修复：在其它页面长按也会把底栏点亮（现在只有真的按在底栏上才有水珠反馈）', '修复：滑动切页不准 —— 按方向 + 速度判定，并吞掉浏览器补发的那次点击（以前会连跳两页）', '水珠加大到 64px，拖动时按速度压扁拉长、松手回弹，更像水滴'] },
