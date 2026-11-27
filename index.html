@@ -649,32 +649,62 @@
       0 0 0 1px rgba(255,180,84,.32) !important;
   }
 
-  /* 长按拖动时跟着手指走的玻璃光球：动的是它，底栏不动，所以不会"错位" */
+  /* 长按拖动时跟着手指走的水珠：动的是它，底栏不动，所以不会"错位" */
   .tabbarKnob {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 46px;
-    height: 46px;
-    margin-top: -23px;
-    margin-left: -23px;
-    border-radius: 19px;
+    width: 64px;
+    height: 64px;
+    margin-top: -32px;
+    margin-left: -32px;
+    border-radius: 50%;
     pointer-events: none;
     opacity: 0;
+    /* 水珠：左上强高光 + 底部暖反光 + 整体极薄 */
     background:
-      radial-gradient(64% 64% at 34% 24%, rgba(255,255,255,.38), rgba(255,255,255,.10) 58%, rgba(255,255,255,.03) 100%);
-    border: 1px solid rgba(255,255,255,.42);
+      radial-gradient(circle at 32% 22%,
+        rgba(255,255,255,.88) 0%,
+        rgba(255,255,255,.34) 12%,
+        rgba(255,255,255,.10) 26%,
+        rgba(255,255,255,.03) 46%,
+        rgba(255,255,255,0) 62%),
+      radial-gradient(circle at 50% 118%,
+        rgba(255,176,96,.40) 0%,
+        rgba(255,176,96,.10) 42%,
+        rgba(255,176,96,0) 68%),
+      radial-gradient(circle at 72% 78%,
+        rgba(150,200,255,.16) 0%,
+        rgba(150,200,255,0) 54%);
+    border: 1px solid rgba(255,255,255,.34);
     box-shadow:
-      0 10px 26px rgba(255,180,84,.30),
-      0 0 18px rgba(255,210,150,.22),
-      inset 0 1px 0 rgba(255,255,255,.70),
-      inset 0 -1px 0 rgba(0,0,0,.16);
-    -webkit-backdrop-filter: blur(20px) saturate(195%) brightness(1.2);
-    backdrop-filter: blur(20px) saturate(195%) brightness(1.2);
-    transition: opacity .16s ease;
-    will-change: left;
+      0 10px 26px rgba(255,180,84,.26),
+      0 0 26px rgba(255,210,150,.18),
+      inset 0 3px 8px rgba(255,255,255,.55),
+      inset 0 -8px 18px rgba(255,180,84,.14),
+      inset 0 0 22px rgba(255,255,255,.10);
+    -webkit-backdrop-filter: blur(7px) saturate(210%) brightness(1.24);
+    backdrop-filter: blur(7px) saturate(210%) brightness(1.24);
+    transform: scale(.45);
+    transition:
+      opacity .18s ease,
+      transform .34s cubic-bezier(.34, 1.56, .64, 1),
+      left .05s linear;
+    will-change: left, transform;
   }
-  .tabbar.dragging .tabbarKnob { opacity: 1; }
+  .tabbar.dragging .tabbarKnob {
+    opacity: 1;
+    transform: scale(var(--kx, 1), var(--ky, 1));
+  }
+  /* 松手回弹：先压扁再弹回，最后轻微回弹 */
+  @keyframes knobPop {
+    0%   { transform: scale(var(--kx, 1), var(--ky, 1)); }
+    30%  { transform: scale(1.18, .82); }
+    62%  { transform: scale(.92, 1.10); }
+    82%  { transform: scale(1.05, .96); }
+    100% { transform: scale(1, 1); }
+  }
+  .tabbarKnob.pop { animation: knobPop .5s cubic-bezier(.34, 1.56, .64, 1); }
   .tabbar button { border-radius: 18px; transition: color .18s ease, background .2s ease, box-shadow .25s ease, transform .12s ease; }
   .tabbar button.on {
     color: var(--sun);
@@ -850,7 +880,7 @@
   <img class="spIcon" src="icon.png" alt="">
   <div class="spName">Sunglow</div>
   <div class="spSub">朝霞 · 晚霞 · 火烧云</div>
-  <div class="spVer" id="spVer">v1.28</div>
+  <div class="spVer" id="spVer">v1.29</div>
 </div>
 
 <script>
@@ -882,7 +912,7 @@
 <header>
   <div>
     <h1>Sunglow</h1>
-    <div class="ver">朝霞 · 晚霞 · 火烧云 · v1.28</div>
+    <div class="ver">朝霞 · 晚霞 · 火烧云 · v1.29</div>
   </div>
   <div class="hbtns">
     <button class="locBtn" id="locBtn">
@@ -975,7 +1005,7 @@
 
     <div class="card">
       <h2>关于</h2>
-      <div class="kv"><span>版本</span><b id="verTap" data-verify="1">1.28</b></div>
+      <div class="kv"><span>版本</span><b id="verTap" data-verify="1">1.29</b></div>
       <div class="kv"><span>开发者</span><b>DeepSeek · BobLi（只提要求）</b></div>
       <div class="kv"><span>联系 QQ</span><b id="qqCopy" class="copyQQ">3253132384</b></div>
       <div class="kv"><span>网页版</span><a class="link" href="https://bobli224427.github.io/sunglow-app/">bobli224427.github.io/sunglow-app</a></div>
@@ -2548,31 +2578,43 @@ document.querySelectorAll('.segGlass').forEach(function (seg) {
 });
 setTimeout(syncSeg, 0);
 
-/* ---------- 底栏：长按 + 左右滑动切换页面 ---------- */
+/* ---------- 底栏：长按拖动 / 左右滑动切换（水珠跟随） ---------- */
 (function () {
   var ORDER = ['home', 'fc', 'place', 'air', 'set'];
-  var HOLD_MS = 200;      // 长按判定
-  var TH_BAR = 34;        // 底栏上滑动的阈值
-  var TH_PANEL = 70;      // 内容区：必须先长按再滑
-  // 这些区域不抢手势（地图要拖动、下拉框要点击、弹层要自己滚）
+  var HOLD_MS = 180;      // 长按判定（内容区必须长按才允许滑）
+  var TH_BAR = 30;        // 底栏：滑动阈值
+  var TH_PANEL = 64;      // 内容区：长按后滑动阈值
   var SKIP = 'select, input, textarea, canvas, #map, .mapWrap, .mapBox, .sheetCard, .leaflet-container';
 
-  var sx = 0, sy = 0, st = 0, axis = null, inBar = false, longTimer = null;
+  var sx = 0, sy = 0, st = 0, lastX = 0, lastT = 0;
+  var axis = null, inBar = false, longTimer = null, contentHeld = false;
   var barEl = document.querySelector('.tabbar');
 
   function idx() { var i = ORDER.indexOf(S.tab); return i < 0 ? 0 : i; }
+
+  /* 滑动切页后会补发一次 click，会把页面再切一次 —— 吞掉它 */
+  var suppressUntil = 0;
+  document.addEventListener('click', function (e) {
+    if (Date.now() > suppressUntil) return;
+    var t = e.target;
+    if (t && t.closest && t.closest('.tabbar')) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+
   function go(dir) {
     var n = ORDER.length;
     var name = ORDER[(idx() + dir + n) % n];
     showTab(name);
     if (name === 'air' && !S.air) loadAir();
+    suppressUntil = Date.now() + 420;
   }
+
   function clearHold() {
     if (longTimer) { clearTimeout(longTimer); longTimer = null; }
     if (barEl) barEl.classList.remove('dragging');
+    contentHeld = false;
   }
 
-  /* 跟随手指的玻璃光球 */
+  /* ---------- 水珠 ---------- */
   var knob = null;
   function ensureKnob() {
     if (!barEl) return null;
@@ -2583,12 +2625,24 @@ setTimeout(syncSeg, 0);
     }
     return knob;
   }
-  function placeKnob(clientX) {
+  function placeKnob(clientX, v) {
     var k = ensureKnob();
-    if (!k) return;
+    if (!k || !barEl) return;
     var r = barEl.getBoundingClientRect();
-    var x = Math.max(26, Math.min(r.width - 26, clientX - r.left));
+    var x = Math.max(34, Math.min(r.width - 34, clientX - r.left));
     k.style.left = x + 'px';
+    // 按速度压扁/拉长：越快越扁，慢下来回弹成圆
+    var s = Math.min(0.34, Math.abs(v || 0) * 1.1);
+    k.style.setProperty('--kx', (1 + s).toFixed(3));
+    k.style.setProperty('--ky', (1 - s * 0.74).toFixed(3));
+  }
+  function popKnob() {
+    var k = knob;
+    if (!k) return;
+    k.classList.remove('pop');
+    void k.offsetWidth;
+    k.classList.add('pop');
+    setTimeout(function () { k.classList.remove('pop'); }, 520);
   }
   ensureKnob();
 
@@ -2597,40 +2651,58 @@ setTimeout(syncSeg, 0);
     var t = e.touches[0];
     inBar = !!(e.target.closest && e.target.closest('.tabbar'));
     if (!inBar && e.target.closest && e.target.closest(SKIP)) { axis = 'skip'; return; }
-    sx = t.clientX; sy = t.clientY; st = Date.now(); axis = null;
+    sx = t.clientX; sy = t.clientY; st = Date.now();
+    lastX = t.clientX; lastT = st;
+    axis = null;
     clearHold();
-    if (inBar) placeKnob(t.clientX);
-    longTimer = setTimeout(function () { if (barEl) barEl.classList.add('dragging'); }, HOLD_MS);
+    if (inBar) {
+      placeKnob(t.clientX, 0);
+      longTimer = setTimeout(function () { if (barEl) barEl.classList.add('dragging'); }, HOLD_MS);
+    } else {
+      // 内容区：只记录"长按已满足"，不碰底栏任何状态
+      longTimer = setTimeout(function () { contentHeld = true; }, HOLD_MS);
+    }
   }
 
   function onMove(e) {
     if (axis === 'skip' || axis === 'multi') return;
     if (e.touches.length !== 1) return;
     var t = e.touches[0];
+    var now = Date.now();
+    var dt = Math.max(1, now - lastT);
+    var v = (t.clientX - lastX) / dt;   // px/ms
+    lastX = t.clientX; lastT = now;
     var dx = t.clientX - sx, dy = t.clientY - sy;
-    if (inBar) placeKnob(t.clientX);
+    if (inBar) placeKnob(t.clientX, v);
     if (!axis) {
-      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) axis = 'x';
-      else if (Math.abs(dy) > 12) { axis = 'y'; clearHold(); }
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.25) axis = 'x';
+      else if (Math.abs(dy) > 10) { axis = 'y'; if (!inBar) clearHold(); }
     }
   }
 
   function onEnd(e) {
     var held = Date.now() - st;
     var wasBar = inBar;
+    var longEnough = contentHeld;
+    var t = (e.changedTouches && e.changedTouches[0]) || null;
+    if (!t) { clearHold(); axis = null; return; }
+    var dx = t.clientX - sx;
+    var v = Math.abs((t.clientX - lastX) / Math.max(1, Date.now() - lastT));
+    var moved = Math.abs(dx);
+    var horizontal = axis === 'x';
+
     clearHold();
     if (axis === 'skip' || axis === 'multi') { axis = null; return; }
-    var t = (e.changedTouches && e.changedTouches[0]) || null;
-    if (!t) { axis = null; return; }
-    var dx = t.clientX - sx;
 
-    // 内容区必须先长按再滑，否则会和卡片拖动、地图拖动打架
-    var longEnough = held > HOLD_MS;
-    var need = wasBar ? (longEnough ? TH_BAR * 0.6 : TH_BAR) : TH_PANEL;
-    if (axis === 'x' && Math.abs(dx) > need && (wasBar || longEnough)) {
-      go(dx < 0 ? 1 : -1);
+    var fire = false;
+    if (horizontal) {
+      if (wasBar) fire = moved >= TH_BAR || (moved >= 16 && v >= 0.45);
+      else fire = longEnough && moved >= TH_PANEL;
     }
+    if (fire) go(dx < 0 ? 1 : -1);
+    if (wasBar) popKnob();
     axis = null;
+    contentHeld = false;
   }
 
   document.addEventListener('touchstart', onStart, { passive: true });
@@ -4607,9 +4679,10 @@ function renderWind() {
 
 
 /* ---------- 版本与更新记录 ---------- */
-var APP_VERSION = '1.28';
+var APP_VERSION = '1.29';
 /* 日期一律以实际发版当天为准；写之前先看系统时间，别猜 */
 var CHANGELOG = [
+   { v:'1.29', d:'2026-11-27', items:['修复：在其它页面长按也会把底栏点亮（现在只有真的按在底栏上才有水珠反馈）', '修复：滑动切页不准 —— 按方向 + 速度判定，并吞掉浏览器补发的那次点击（以前会连跳两页）', '水珠加大到 64px，拖动时按速度压扁拉长、松手回弹，更像水滴'] },
    { v:'1.28', d:'2026-11-27', items:['长按底栏拖动时恢复玻璃反馈：手指下方跟一颗玻璃光球，底栏同时提亮加折射', '光球只做位移、底栏本身不移动，所以不会再出现「错位」'] },
    { v:'1.27', d:'2026-11-27', items:['位置页按钮全部玻璃化：使用当前位置 / 地图选点 / 常用城市 / 地图底部按钮', '地图上的按钮用白玻璃，压在深色地图上也不糊'] },
    { v:'1.26', d:'2026-11-27', items:['修复：长按底栏时整条会位移「错位」（长按反馈改成只发光，不做 transform）', '修复：设置页切到中文后语言按钮被挤到换行（行内不换行 + 按钮不折行 + 控件不收缩）', '修复：长按弹「复制/搜索」系统菜单（关掉 WebView 的文本选择与原生菜单，输入框除外）'] },
